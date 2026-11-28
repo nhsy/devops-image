@@ -3,6 +3,10 @@
 {
   "name": "devops-image",
   "image": "ghcr.io/nhsy/gcp-devops-image:latest",
+  // Mounted at the same path as on the host, so `docker run -v "$PWD":...`
+  // (task lint:workflows, act) means the same folder to the host's Docker.
+  "workspaceFolder": "${localWorkspaceFolder}",
+  "workspaceMount": "source=${localWorkspaceFolder},target=${localWorkspaceFolder},type=bind",
   "remoteUser": "devops",
   // The container itself starts as root so the docker feature's init script
   // can fix the socket's group (the image has no sudo); you still work as devops.
