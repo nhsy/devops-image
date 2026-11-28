@@ -16,8 +16,8 @@ each amd64 digest with Trivy, and only then tags `:latest` and `:<sha8>` in GHCR
 GitHub Releases. So "releasing" means getting a change safely through that pipeline and confirming it came out
 the other end.
 
-Read `AGENTS.md` first and follow it; this skill sequences the work, AGENTS.md has the rules (disk space, which
-checks a change needs, when CI runs). The user's global CLAUDE.md applies too: propose before branching,
+This skill sequences the work; the repo's `CLAUDE.md` (already loaded) has the rules: disk space, which checks a
+change needs, when CI runs. The user's global `~/.claude/CLAUDE.md` applies too: propose before branching,
 staging or committing, and confirm before deleting anything.
 
 Start wherever the user is. If they've already got a branch or an open PR, pick up at that step; run the
@@ -43,7 +43,7 @@ both `paths:` lists in `main.yml`.
 
 ## 4. Pick and run the checks
 
-Classify the change with AGENTS.md's "Local checks" section, then run what it calls for. In short:
+Classify the change with CLAUDE.md's "Local checks" section, then run what it calls for. In short:
 
 | Change | Run |
 | --- | --- |
@@ -66,7 +66,7 @@ Say which checks you ran and which you skipped, and why.
 
 ## 5. Docs, then the commit proposal
 
-If logic, architecture or configuration changed, propose the README / AGENTS.md updates once, here.
+If logic, architecture or configuration changed, propose the README / CLAUDE.md updates once, here.
 
 Then propose, in one message, and wait for approval:
 
