@@ -1,0 +1,19 @@
+// Dev Container for working on this repository, using the published image.
+// Swap in ghcr.io/nhsy/aws-devops-image:latest for the AWS tools.
+{
+  "name": "devops-image",
+  "image": "ghcr.io/nhsy/gcp-devops-image:latest",
+  "remoteUser": "devops",
+  // The container itself starts as root so the docker feature's init script
+  // can fix the socket's group (the image has no sudo); you still work as devops.
+  "containerUser": "root",
+  // Named volumes keep gcloud and AWS logins across container rebuilds.
+  "mounts": [
+    "source=devops-image-config,target=/home/devops/.config,type=volume",
+    "source=devops-image-aws,target=/home/devops/.aws,type=volume"
+  ],
+  // The image has no Docker CLI; this repo's tasks (lint, builds, act) need one.
+  "features": {
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {}
+  }
+}
