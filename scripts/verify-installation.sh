@@ -39,5 +39,6 @@ terragrunt -version
 tflint --version
 packer version
 task --version
+shellcheck --version
 
 echo "All tests passed!"
