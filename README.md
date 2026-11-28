@@ -136,6 +136,40 @@ Navigate to your project folder and execute:
 ~/docker-start.sh
 ```
 
+## Dev Container
+
+The repository includes a [Dev Container](https://containers.dev) in `.devcontainer/`, using the published
+`ghcr.io/nhsy/gcp-devops-image:latest`. Open the repository in VS Code and choose **Reopen in Container**, or use
+the [Dev Container CLI](https://github.com/devcontainers/cli):
+
+```shell
+devcontainer up --workspace-folder .
+devcontainer exec --workspace-folder . zsh
+```
+
+* You work as `devops`. The container itself starts as root only so the Docker feature can set up the socket.
+* The `docker-outside-of-docker` feature gives you the host's Docker, so `task lint`, `task test:*` and `act`
+  work inside the container.
+* gcloud and AWS logins live in the named volumes `devops-image-config` and `devops-image-aws`, so they survive
+  container rebuilds. Remove the volumes to sign out.
+* For the AWS tools, change `image` to `ghcr.io/nhsy/aws-devops-image:latest`.
+* Run `pre-commit install` on the host, not in the container: the hook it writes records the path of the
+  Python that installed it, and the container's path doesn't exist on the host.
+
+To use the image in another project, a minimal `.devcontainer/devcontainer.json` is below. `${devcontainerId}`
+is stable per project folder, so each project keeps its own logins:
+
+```jsonc
+{
+  "image": "ghcr.io/nhsy/gcp-devops-image:latest",
+  "remoteUser": "devops",
+  "mounts": [
+    "source=devops-config-${devcontainerId},target=/home/devops/.config,type=volume",
+    "source=devops-aws-${devcontainerId},target=/home/devops/.aws,type=volume"
+  ]
+}
+```
+
 ## Troubleshooting
 
 The Dockerfile uses the auto populated ARG `TARGETARCH`.
