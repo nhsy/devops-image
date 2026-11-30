@@ -33,15 +33,19 @@ image (about 4-5 GB), so it is reserved for major refactors.
 
 ## When CI runs
 
-- `main.yml` (image builds) runs on pushes and pull requests only when an image input changes: `Dockerfile`,
-  `.dockerignore`, `aqua.yaml`, `scripts/**`, `main.yml` or `.github/actions/**`. The weekly schedule and manual
-  runs always build. If the build needs a new input file, add it to both `paths:` lists in `main.yml`.
-- `lint.yml` runs on every push and pull request.
-- `main.yml` scans with Trivy: the base image in `verify`, and on main each amd64 digest in `build`, before
-  `merge` tags it. A fixable CRITICAL fails the run. Pin `aquasecurity/trivy-action` by commit SHA and keep its
-  `version:` explicit (the March 2026 tag hijack, GHSA-69fq-xp46-6x23). To scan locally, scan the published
-  images with `--image-src remote` instead of pulling them.
+- One workflow, `ci.yml` (`CI`), runs on every push and pull request, the weekly schedule and manual runs.
+  `lint` always runs. The `changes` job decides whether the image jobs (`verify`, `build`, `merge`) run: only when
+  an image input changed (`Dockerfile`, `.dockerignore`, `aqua.yaml`, `scripts/**`, `ci.yml` or
+  `.github/actions/**`), and always on the schedule and manual runs. If the build needs a new input file, add it to
+  `IMAGE_INPUTS` at the top of `ci.yml`.
+- Pull request runs cancel older ones; `main` runs are never cancelled, so a docs-only push can't cancel a publish.
+  `merge` publishes one image at a time and tags `:latest` only if no image input changed on `main` since its
+  commit.
+- `verify` scans the base image with Trivy, and on main `build` scans each amd64 digest before `merge` tags it.
+  A fixable CRITICAL fails the run. Pin `aquasecurity/trivy-action` by commit SHA and keep its `version:` explicit
+  (the March 2026 tag hijack, GHSA-69fq-xp46-6x23). To scan locally, scan the published images with
+  `--image-src remote` instead of pulling them.
 - `[skip ci]` (or `[ci skip]`, `[no ci]`, `[skip actions]`, `[actions skip]`) in the head commit message skips
-  every workflow for that push or pull request, lint included. Use it only for changes the path filter wouldn't
+  every workflow for that push or pull request, lint included. Use it only for changes the `changes` job wouldn't
   already skip and that can't change behaviour, such as a comment-only edit in an image input. Never on commits
   that change what the image or a workflow does.
