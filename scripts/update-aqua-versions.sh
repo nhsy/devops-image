@@ -8,7 +8,7 @@ fetch_latest_tag() {
   local tag
 
   # Unauthenticated, so no token or setup is needed to run this. That caps it at
-  # 60 requests/hour per IP and this makes eight, which is ample for a script
+  # 60 requests/hour per IP and this makes ten, which is ample for a script
   # someone runs by hand. If the cap is ever hit the check below turns it into a
   # clear failure to retry, not a corrupted file.
   tag=$(curl -sL "https://api.github.com/repos/${repo}/releases/latest" \
@@ -53,5 +53,7 @@ update_package "hashicorp/packer"           "hashicorp/packer"
 update_package "kubernetes/kubectl"         "kubernetes/kubernetes"
 update_package "terraform-docs/terraform-docs" "terraform-docs/terraform-docs"
 update_package "go-task/task"              "go-task/task"
+update_package "koalaman/shellcheck"        "koalaman/shellcheck"
+update_package "google-antigravity/antigravity-cli" "google-antigravity/antigravity-cli"
 
 echo "Done."
