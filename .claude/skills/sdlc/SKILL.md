@@ -11,8 +11,9 @@ description: >-
 
 # Change lifecycle for devops-image
 
-A merge to `main` is the release: `ci.yml` builds the base, gcp and aws images for amd64 and arm64, scans
-each amd64 digest with Trivy, and only then tags `:latest` and `:<sha8>` in GHCR. There are no git tags or
+A merge to `main` is the release: `ci.yml` builds and tests the base image (amd64), builds the gcp and aws
+images for amd64 and arm64, scans each amd64 digest with Trivy, and only then tags `:latest` and `:<sha8>` in
+GHCR. There are no git tags or
 GitHub Releases. So "releasing" means getting a change safely through that pipeline and confirming it came out
 the other end.
 
@@ -48,8 +49,8 @@ Classify the change with CLAUDE.md's "Local checks" section, then run what it ca
 | Change | Run |
 | --- | --- |
 | Docs, version bumps, small edits | `task lint` |
-| Workflow edits | `task lint`; `act` for the edited workflow (`task ci:local` runs `ci.yml`'s `changes`, `lint` and `verify` jobs; `act push -W .github/workflows/ci.yml -j lint` for lint alone) |
-| Major refactor (layers moved, user/shell setup, `verify-installation.sh` logic, build scripts) | `task lint`, `task test:ci`, then `task ci:local` |
+| Workflow edits | `task lint`; offer, don't require, `act push -W .github/workflows/ci.yml -j lint` (lint job only, no image build) |
+| Major refactor (layers moved, user/shell setup, `verify-installation.sh` logic, build scripts) | `task lint`, then ask the user whether to run `task test:ci` and `task ci:local` (base image build, about 4-5 GB) or leave it to the PR's CI |
 
 Things that went wrong before and why:
 

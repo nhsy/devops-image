@@ -321,8 +321,9 @@ jobs:
           labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
           outputs: ${{ steps.output.outputs.outputs }}
           no-cache: ${{ github.event_name == 'schedule' }}
-          # The amd64 legs also read the verify job's scope, which holds the
-          # base layers they share with it.
+          # The amd64 legs also read the verify job's base-amd64 scope, which
+          # holds the base layers they share with it. Nothing writes base-arm64,
+          # so on the arm64 legs that line finds nothing.
           cache-from: |
             type=gha,scope=${{ matrix.image }}-${{ matrix.arch }}
             type=gha,scope=base-${{ matrix.arch }}
