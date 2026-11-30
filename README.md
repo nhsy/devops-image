@@ -24,7 +24,7 @@ The `base` stage pre-installs:
 * terragrunt
 * tflint
 * go-task
-* Claude Code, Codex, GitHub Copilot and Gemini CLIs
+* Claude Code, Codex, GitHub Copilot and Antigravity (`agy`) CLIs
 
 `gcp-devops` adds:
 

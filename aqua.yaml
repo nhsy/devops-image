@@ -14,3 +14,4 @@ packages:
 - name: terraform-docs/terraform-docs@v0.25.1
 - name: go-task/task@v3.54.0
 - name: koalaman/shellcheck@v0.11.0
+- name: google-antigravity/antigravity-cli@1.5.20

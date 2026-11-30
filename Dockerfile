@@ -87,13 +87,11 @@ RUN --mount=type=cache,target=/root/.npm \
     @anthropic-ai/claude-code@latest \
     @openai/codex@latest \
     @github/copilot@latest \
-    @google/gemini-cli@latest \
     && \
   /usr/local/bin/cleanup-build.sh && \
   claude --version && \
   codex --version && \
-  copilot --version && \
-  gemini --version
+  copilot --version
 
 #;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 #;;                                                                            ;;
