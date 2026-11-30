@@ -112,8 +112,9 @@ checks pass.
   CRITICALs), and both `publish` jobs. A failed gate stops `publish`, so `:latest` stays on the last good image;
   report the finding from the job summary.
 - Then run `.claude/skills/sdlc/scripts/check-published.sh` (default `origin/main`; pass a commit to check
-  another). It reads the registry only and confirms, for each image, that `:<sha8>` exists, is amd64 + arm64,
-  and that `:latest` is the same index.
+  another). It reads the registry only and confirms, for each image, that `:<sha8>` exists and is amd64 +
+  arm64, and, for the head of `origin/main`, that `:latest` is the same index. It skips a commit `main.yml` never
+  ran for (no image input changed).
 
 ## 10. Clean up
 
