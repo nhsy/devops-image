@@ -6,7 +6,7 @@ repos:
         args: ['--ignore=DL3008', '--ignore=DL3013', '--ignore=DL3059', '--ignore=DL3066']
 
   # The shellcheck binary on PATH (Homebrew/apt locally; preinstalled on
-  # GitHub's ubuntu runners, installed by lint.yml where it isn't, e.g. act).
+  # GitHub's ubuntu runners, installed by ci.yml where it isn't, e.g. act).
   - repo: local
     hooks:
       - id: shellcheck

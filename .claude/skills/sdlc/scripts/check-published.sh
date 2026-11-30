@@ -2,7 +2,7 @@
 # Confirms a main commit was published: for each image, :<sha8> exists and is
 # multi-arch (amd64 + arm64). For the head of origin/main, :latest must also
 # point at the same index; for an older commit :latest has moved on, so it
-# isn't compared. A commit main.yml never ran for (no image input changed)
+# isn't compared. A commit no images were built for (no image input changed)
 # has no image, which is reported, not failed.
 # Reads the registry only; pulls nothing.
 # Usage: check-published.sh [commit]   (default: origin/main)
@@ -11,8 +11,21 @@ set -euo pipefail
 commit="${1:-origin/main}"
 sha8="$(git rev-parse --short=8 "$commit")"
 full="$(git rev-parse "$commit")"
-if [ -z "$(gh run list --workflow main.yml --commit "$full" --json databaseId --jq '.[].databaseId')" ]; then
-  echo "skip: main.yml never ran for ${sha8} (no image input changed), so there is no image to check"
+# Built if a CI run for it published (its publish jobs weren't skipped), or,
+# before ci.yml, if the old "Docker Build and Push" workflow ran for it.
+built=false
+while read -r id name; do
+  case "$name" in
+    "Docker Build and Push") built=true ;;
+    CI)
+      if [ "$(gh run view "$id" --json jobs \
+        --jq '[.jobs[] | select(.name | startswith("publish")) | .conclusion] | any(. != "skipped")')" = true ]; then
+        built=true
+      fi ;;
+  esac
+done < <(gh run list --commit "$full" --json databaseId,workflowName --jq '.[] | "\(.databaseId) \(.workflowName)"')
+if ! "$built"; then
+  echo "skip: no images were built for ${sha8} (no image input changed), so there is nothing to check"
   exit 0
 fi
 is_head=false

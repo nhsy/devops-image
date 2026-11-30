@@ -1,6 +1,6 @@
 # Prune old image versions from GHCR.
 #
-# Kept apart from the build in main.yml so a pruning failure shows up as a
+# Kept apart from the build in ci.yml so a pruning failure shows up as a
 # pruning failure, not as a red build.
 #
 # dataaxiom/ghcr-cleanup-action rather than actions/delete-package-versions:
@@ -16,7 +16,7 @@ name: GHCR Cleanup
 
 on:
   schedule:
-    # Sunday 06:00 UTC, behind the 04:04 build in main.yml. The prune keeps the
+    # Sunday 06:00 UTC, behind the 04:04 build in ci.yml. The prune keeps the
     # N newest tagged images whenever it runs, so the ordering is a courtesy.
     - cron: '00 06 * * 0'
   workflow_dispatch:

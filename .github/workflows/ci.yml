@@ -1,42 +1,37 @@
-name: Docker Build and Push
+# One workflow for every change: lint always runs; the image pipeline (verify,
+# build, scan, publish) runs only when something that goes into the images, or
+# into building them, changed - decided by the changes job, since a
+# workflow-level paths: filter can't apply to some jobs only. The schedule and
+# manual runs always build.
+name: CI
 
-# Pushes and pull requests build only when something that goes into the images,
-# or into building them, changed. An allowlist rather than paths-ignore, so a new
-# docs or tooling file never triggers a ~10 minute build by default. lint.yml
-# runs on every change. The schedule and manual runs have no path filter.
 on:
   push:
     branches: [ "main" ]
-    paths:
-      - Dockerfile
-      - .dockerignore
-      - aqua.yaml
-      - scripts/**
-      - .github/workflows/main.yml
-      - .github/actions/**
   pull_request:
     branches: [ "main" ]
-    # Same list as push above; keep the two in step.
-    paths:
-      - Dockerfile
-      - .dockerignore
-      - aqua.yaml
-      - scripts/**
-      - .github/workflows/main.yml
-      - .github/actions/**
   workflow_dispatch:
   schedule:
     - cron: '04 04 * * 0'
 
+# Pull requests: a new push cancels the older run. main: runs are never grouped
+# or cancelled, so a docs-only push can't cancel an image publish in flight;
+# the merge job serialises publishing and guards :latest instead.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Read-only by default. Only the build and merge jobs, which publish to GHCR
 # with GITHUB_TOKEN, are granted packages: write. Declared explicitly so the
 # workflow does not inherit whatever the repository default happens to be.
 permissions:
   contents: read
+
+# The image inputs: a change to any of these builds the images. Git pathspecs,
+# so a folder covers everything in it. If the build needs a new input file,
+# add it here.
+env:
+  IMAGE_INPUTS: Dockerfile .dockerignore aqua.yaml scripts .github/workflows/ci.yml .github/actions
 
 # Caching: every build writes its own gha cache scope. They used to share the
 # default scope, and each cache-to replaces the scope's index, so every build
@@ -49,8 +44,90 @@ permissions:
 
 jobs:
 
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    outputs:
+      images: ${{ steps.diff.outputs.images }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Did an image input change?
+        id: diff
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          read -ra inputs <<<"$IMAGE_INPUTS"
+          case "$EVENT" in
+            pull_request) base="$PR_BASE"; head="$PR_HEAD"; range="${base}...${head}" ;;
+            push) base="$BEFORE"; head="$GITHUB_SHA"; range="${base}..${head}" ;;
+            *) base="" ;;
+          esac
+          # Build when there is nothing sound to compare against: schedule and
+          # manual runs, act, a new branch or force push (before is all zeros
+          # or no longer in the history).
+          if [ "${ACT:-}" = "true" ] || [ -z "$base" ] || [ -z "${base//0/}" ] ||
+            ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            images=true
+          elif git diff --quiet "$range" -- "${inputs[@]}"; then
+            images=false
+          else
+            images=true
+          fi
+          echo "images=$images" | tee -a "$GITHUB_OUTPUT"
+
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      # The shellcheck hook calls the system binary. GitHub's ubuntu runners
+      # ship it; act's runner image doesn't.
+      - name: Ensure shellcheck
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v shellcheck >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends shellcheck
+          fi
+          shellcheck --version
+
+      - name: Run pre-commit hooks
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --upgrade pre-commit
+          pre-commit run --all-files --show-diff-on-failure
+
+      - name: Lint workflows
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Pinned to the same version as `task lint:workflows`.
+          docker run --rm -v "$PWD":/repo:ro --workdir /repo rhysd/actionlint:1.7.12 -color
+
+  # Waits for lint, so a lint failure doesn't start a ten-minute build. Under
+  # act, `-j verify` may run it without its needs, so act always verifies.
   verify:
     name: verify base image
+    needs: [changes, lint]
+    if: ${{ needs.changes.outputs.images == 'true' || github.event.act }}
     runs-on: ubuntu-latest
     # security-events: write uploads the Trivy SARIF to code scanning.
     permissions:
@@ -345,6 +422,11 @@ jobs:
     needs: [verify, build]
     if: needs.verify.outputs.push == 'true'
     runs-on: ubuntu-latest
+    # One publish per image at a time. main runs aren't cancelled, so two image
+    # changes can be in flight; see the :latest guard below.
+    concurrency:
+      group: publish-${{ matrix.image }}
+      cancel-in-progress: false
     permissions:
       contents: read
       packages: write
@@ -353,9 +435,11 @@ jobs:
         image: [gcp, aws]
 
     steps:
-      # Only for the local buildx action below.
+      # For the local buildx action below, and the history the :latest guard reads.
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Download digests
         uses: actions/download-artifact@v8
@@ -393,9 +477,20 @@ jobs:
             echo "Expected 2 platform digests, found ${#refs[@]}" >&2
             exit 1
           fi
+          # :latest only if no image input changed on main since this commit,
+          # so a slower, older run can't move :latest back past a newer one.
+          # Docs-only commits after it don't count, so the weekly rebuild of a
+          # docs-only head still tags :latest.
+          read -ra inputs <<<"$IMAGE_INPUTS"
+          tags=(-t "${IMAGE}:${tag}")
+          git -C "$GITHUB_WORKSPACE" fetch --quiet origin main
+          if git -C "$GITHUB_WORKSPACE" diff --quiet "$GITHUB_SHA" FETCH_HEAD -- "${inputs[@]}"; then
+            tags+=(-t "${IMAGE}:latest")
+          else
+            echo "::notice::An image input changed on main after ${tag}; tagging :${tag} only, not :latest"
+          fi
           docker buildx imagetools create \
             --annotation "index:org.opencontainers.image.source=${SOURCE}" \
-            -t "${IMAGE}:latest" \
-            -t "${IMAGE}:${tag}" \
+            "${tags[@]}" \
             "${refs[@]}"
           docker buildx imagetools inspect "${IMAGE}:${tag}"

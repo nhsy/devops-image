@@ -1,4 +1,4 @@
-# Shared Buildx setup. Every job in main.yml needs buildx, and keeping it in one
+# Shared Buildx setup. Every image job in ci.yml needs buildx, and keeping it in one
 # place means an action bump is one edit rather than one per job - the kind of
 # drift that left this repo on node20 actions in some places and not others.
 #
