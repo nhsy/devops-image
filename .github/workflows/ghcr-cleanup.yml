@@ -9,9 +9,8 @@
 # so "keep 5" keeps about one image and can delete the platform manifests under
 # a kept tag. This action treats an image and its children as one unit.
 #
-# `schedule` only fires on the DEFAULT branch, so nothing here runs until it is
-# merged to main. Use the workflow_dispatch route to exercise it, which previews
-# by default.
+# Run it by hand with workflow_dispatch to exercise it; a manual run previews
+# (dry-run) by default.
 name: GHCR Cleanup
 
 on:

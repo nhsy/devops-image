@@ -48,7 +48,7 @@ tasks:
   test:base:
     desc: Test the base image stage, the same checks CI runs
     cmds:
-      # No `sh -c` wrapper, unlike test:gcp and test:aws: the base stage sets
+      # No `-c` string, unlike test:gcp and test:aws: the base stage sets
       # no ENTRYPOINT, so the script is the command.
       - docker run --rm {{.BASE_IMAGE}} /usr/local/bin/verify-installation.sh
 
@@ -93,7 +93,7 @@ tasks:
       - act -l -W .github/workflows/ci.yml
 
   ci:local:
-    desc: Run the CI verify job under act - builds and tests the base stage
+    desc: Run the CI verify job under act - builds, tests and scans the base stage
     cmds:
       - act push -W .github/workflows/ci.yml -j verify
 

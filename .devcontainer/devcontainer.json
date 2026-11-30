@@ -22,7 +22,7 @@
     "source=devops-image-config,target=/home/devops/.config,type=volume",
     "source=devops-image-aws,target=/home/devops/.aws,type=volume"
   ],
-  // The image has no Docker CLI; this repo's tasks (lint, builds, act) need one.
+  // The image has no Docker CLI; this repo's tasks (lint, builds) need one.
   "features": {
     "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {}
   },

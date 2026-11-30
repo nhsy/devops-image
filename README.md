@@ -14,7 +14,7 @@ The `base` stage pre-installs:
 
 * git, curl, jq, vim, tree, zip/unzip, gnupg, htop
 * zsh + oh-my-zsh (the entrypoint shell for both variants)
-* python3 + pip, Node.js
+* python3 + pip + venv, Node.js
 * pre-commit
 * kubectl
 * packer
@@ -23,6 +23,7 @@ The `base` stage pre-installs:
 * terragrunt
 * tflint
 * go-task
+* shellcheck
 * Claude Code, Codex, GitHub Copilot and Antigravity (`agy`) CLIs
 
 `gcp-devops` adds:
@@ -34,7 +35,7 @@ The `base` stage pre-installs:
 
 * AWS CLI v2
 * Session Manager plugin
-* boto3, cfn-lint
+* boto3, cfn-lint, requests
 
 ## Pre-Requisites
 
@@ -77,7 +78,8 @@ docker-start.sh ghcr.io/nhsy/aws-devops-image:latest    # or any other image or 
   folder so they can't be committed by accident:
   `${XDG_STATE_HOME:-~/.local/state}/devops-image/<folder>-<checksum>/`. The checksum of the folder's path keeps
   two projects with the same name apart. Delete that folder to reset a project's logins.
-* The script doesn't pull. Run `docker pull` to update the image.
+* The script doesn't update an image you already have (Docker pulls it only the first time). Run `docker pull` to
+  update it.
 * Earlier versions kept those files inside the project folder. If they're still there, the script says so and
   prints the `mv` command to move them; it doesn't move credentials itself.
 
@@ -97,7 +99,7 @@ devcontainer exec --workspace-folder . zsh
   starts with a cyan `[devcontainer]` tag, so it's clear which shell is in the container.
 * The `docker-outside-of-docker` feature gives you the host's Docker, so `task lint` and `task test:*` work
   inside the container. The host's Docker resolves bind mounts against host paths, so the container sets
-  `LOCAL_WORKSPACE_FOLDER` to the repository's host path, and tasks mount `"${LOCAL_WORKSPACE_FOLDER:-$PWD}"`
+  `LOCAL_WORKSPACE_FOLDER` to the repository's host path, and `task lint:workflows` mounts `"${LOCAL_WORKSPACE_FOLDER:-$PWD}"`
   (`$PWD` on the host, where the variable is unset). A `docker run -v "$PWD":...` typed in the container would
   mount an empty folder instead.
 * `act` isn't in the image, so run `task ci:list` and `task ci:local` on the host.
