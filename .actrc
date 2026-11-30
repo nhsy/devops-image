@@ -2,7 +2,6 @@
 # medium image: it carries docker and the common toolchain without pulling the
 # ~20GB full-size runner.
 -P ubuntu-latest=catthehacker/ubuntu:act-latest
---container-daemon-socket /var/run/docker.sock
 # act force-pulls the runner on every run by default, which is a ~1GB round trip
 # per iteration. This still pulls when the image is absent.
 --pull=false
