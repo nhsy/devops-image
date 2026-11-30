@@ -40,5 +40,6 @@ tflint --version
 packer version
 task --version
 shellcheck --version
+agy --version
 
 echo "All tests passed!"
