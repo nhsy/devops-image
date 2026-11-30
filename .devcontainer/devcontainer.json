@@ -3,10 +3,16 @@
 {
   "name": "devops-image",
   "image": "ghcr.io/nhsy/gcp-devops-image:latest",
-  // Mounted at the same path as on the host, so `docker run -v "$PWD":...`
-  // (task lint:workflows, act) means the same folder to the host's Docker.
-  "workspaceFolder": "${localWorkspaceFolder}",
-  "workspaceMount": "source=${localWorkspaceFolder},target=${localWorkspaceFolder},type=bind",
+  // Mounted under ~/work (devcontainer.json doesn't expand ~), so the path
+  // alone shows you're in the container.
+  "workspaceFolder": "/home/devops/work/${localWorkspaceFolderBasename}",
+  "workspaceMount": "source=${localWorkspaceFolder},target=/home/devops/work/${localWorkspaceFolderBasename},type=bind",
+  // The host's Docker resolves bind mounts against host paths, so tasks that run
+  // `docker run -v "${LOCAL_WORKSPACE_FOLDER:-$PWD}":...` (task lint:workflows)
+  // need the repo's host path, not the container's.
+  "containerEnv": {
+    "LOCAL_WORKSPACE_FOLDER": "${localWorkspaceFolder}"
+  },
   "remoteUser": "devops",
   // The container itself starts as root so the docker feature's init script
   // can fix the socket's group (the image has no sudo); you still work as devops.
@@ -19,5 +25,8 @@
   // The image has no Docker CLI; this repo's tasks (lint, builds, act) need one.
   "features": {
     "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {}
-  }
+  },
+  // Prefix the zsh prompt with a cyan [devcontainer] tag, once, after oh-my-zsh
+  // has set PROMPT.
+  "postCreateCommand": "grep -qF '[devcontainer]' ~/.zshrc || echo 'PROMPT=\"%F{cyan}[devcontainer]%f $PROMPT\"' >> ~/.zshrc"
 }
