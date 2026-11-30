@@ -148,9 +148,14 @@ devcontainer exec --workspace-folder . zsh
 ```
 
 * You work as `devops`. The container itself starts as root only so the Docker feature can set up the socket.
-* The `docker-outside-of-docker` feature gives you the host's Docker, so `task lint`, `task test:*` and `act`
-  work inside the container. The repository is mounted at the same path as on the host, so commands that pass
-  `$PWD` to `docker run` mean the same folder on both sides.
+* The repository is mounted at `~/work/<folder name>` (here `/home/devops/work/devops-image`), and the zsh prompt
+  starts with a cyan `[devcontainer]` tag, so it's clear which shell is in the container.
+* The `docker-outside-of-docker` feature gives you the host's Docker, so `task lint` and `task test:*` work
+  inside the container. The host's Docker resolves bind mounts against host paths, so the container sets
+  `LOCAL_WORKSPACE_FOLDER` to the repository's host path, and tasks mount `"${LOCAL_WORKSPACE_FOLDER:-$PWD}"`
+  (`$PWD` on the host, where the variable is unset). A `docker run -v "$PWD":...` typed in the container would
+  mount an empty folder instead.
+* `act` isn't in the image, so run `task ci:list` and `task ci:local` on the host.
 * gcloud and AWS logins live in the named volumes `devops-image-config` and `devops-image-aws`, so they survive
   container rebuilds. Remove the volumes to sign out.
 * For the AWS tools, change `image` to `ghcr.io/nhsy/aws-devops-image:latest`.

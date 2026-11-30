@@ -106,7 +106,7 @@ tasks:
   lint:workflows:
     desc: Lint the GitHub workflows with actionlint (pinned Docker image, ~25 MB)
     cmds:
-      - docker run --rm -v "$PWD":/repo:ro --workdir /repo rhysd/actionlint:1.7.12 -color
+      - docker run --rm -v "${LOCAL_WORKSPACE_FOLDER:-$PWD}":/repo:ro --workdir /repo rhysd/actionlint:1.7.12 -color
 
   clean:
     desc: Remove built images
